@@ -1,0 +1,191 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "research",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5557fb54-5ae6-49f5-b909-78fa3659208a",
+      "name": "Webhook",
+      "webhookId": "37e62d6b-a8ca-4878-9e7f-1e5847d5b7b2"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "nFJndFXA5zjCTuudP",
+          "mode": "list",
+          "cachedResultName": "Google Search Results Scraper (apify/google-search-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/nFJndFXA5zjCTuudP/input"
+        },
+        "customBody": "={\n\n  \"queries\": \"{{ $json.body.query }}\",\n\n  \"maxPagesPerQuery\": 1\n\n}",
+        "memory": 512,
+        "authentication": "apifyOAuth2Api"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "33175b9d-8dbe-4e28-ada0-d462f31d5cdc",
+      "name": "Run an Actor and get dataset",
+      "credentials": {
+        "apifyOAuth2Api": {
+          "id": "uP9iU8B14rSGyVSv",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allItems = $input.all();\nconst top5 = allItems.slice(0, 5);\n\nconst contextLines = top5.map((item, index) => {\n  const title = item.json.title || \"No Title\";\n  const description = item.json.description || \"No description\";\n  const url = item.json.url || \"No URL\";\n  return `${index + 1}. ${title}\\n   Details: ${description}\\n   Source: ${url}`;\n});\n\nconst context = contextLines.join(\"\\n\\n\");\nconst sourceLinks = top5.map(item => item.json.url).filter(u => u && u !== \"No URL\");\n\nreturn [{\n  json: {\n    context: context,\n    source_links: sourceLinks,\n    total_results: top5.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "0bf3fc78-be9a-4436-9d70-8e5c468badbf",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a helpful restaurant research assistant.\nAnswer the question using the context provided below.\n\nContext: {{ $('Code in JavaScript').item.json.context }}\n\nQuestion: {{ $('Webhook').item.json.body.query }}\n\nGive a professional, short, and useful answer with bullet points.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "95e2f526-a729-49a2-aef7-b989363f7f12",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        592,
+        192
+      ],
+      "id": "0aa31c64-9d30-4971-ae69-00fd925c5023",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "5BWAmBvKZiGlEgOD",
+          "name": "OpenAI account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"query\": \"test\",\n  \"answer\": \"test answer\",\n  \"sources\": []\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        0
+      ],
+      "id": "990e6403-a03a-4417-a2b9-383396fc0a88",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor and get dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ac5d2f6f-50aa-4389-b983-711850514332",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "07a0d04c99c9fa01b0f9bc7a898faf94fff39524afe9fc3a359dd57079304321"
+  },
+  "id": "Pu4yyM9naXiZaHur",
+  "tags": []
+}
